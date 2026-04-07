@@ -51,15 +51,34 @@ export const authOptions: NextAuthOptions = {
         signIn: "/login",
     },
     callbacks: {
-        async jwt({ token, user }) {
+        async jwt({ token, user, trigger, session }) {
             if (user) {
                 token.id = user.id;
             }
+
+            if (trigger === "update" && session) {
+                const updatedSession = session as {
+                    name?: string | null;
+                    image?: string | null;
+                };
+
+                if (updatedSession.name !== undefined) {
+                    token.name = updatedSession.name;
+                }
+
+                if (updatedSession.image !== undefined) {
+                    token.image = updatedSession.image;
+                }
+            }
+
             return token;
         },
         async session({ session, token }) {
             if (token && session.user) {
-                (session.user as any).id = token.id;
+                const sessionUser = session.user as typeof session.user & { id?: string };
+                sessionUser.id = typeof token.id === "string" ? token.id : undefined;
+                session.user.name = token.name;
+                session.user.image = token.image as string | null | undefined;
             }
             return session;
         },
